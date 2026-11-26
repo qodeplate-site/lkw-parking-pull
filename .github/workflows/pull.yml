@@ -1,0 +1,64 @@
+# Every 10 minutes: pull the live SID truck-parking status from the Mobilithek and put it into the
+# Cloudflare KV namespace "lkw-parking", which eutrucknews.com reads at /api/lkw-parkplatz.
+# GitHub may start scheduled runs a few minutes late; the site hides live data older than 45 minutes.
+#
+# Repository secrets: CLOUDFLARE_API_TOKEN (Workers KV Storage Edit is enough), CLOUDFLARE_ACCOUNT_ID,
+# SID_CERT_P12_BASE64, SID_CERT_P12_PASSWORD, SID_DYNAMIC_SUB.
+# Nothing from the feed is printed or committed: the terms of use allow showing the data on eutrucknews.com
+# only, so this repo holds code, never data.
+name: Live truck parking pull
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pull
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CF_API: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Pull and parse the live status
+        id: pull
+        env:
+          P12: ${{ secrets.SID_CERT_P12_BASE64 }}
+          P12PW: ${{ secrets.SID_CERT_P12_PASSWORD }}
+          DYN: ${{ secrets.SID_DYNAMIC_SUB }}
+        run: |
+          set -euo pipefail
+          missing=""
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID P12 P12PW DYN; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ -n "$missing" ]; then echo "::error::Missing secrets:$missing"; exit 1; fi
+          umask 077; D=$(mktemp -d)
+          echo "$P12" | base64 -d > "$D/c.p12"
+          openssl pkcs12 -in "$D/c.p12" -clcerts -nokeys -out "$D/cert.pem" -passin env:P12PW
+          openssl pkcs12 -in "$D/c.p12" -nocerts -nodes -out "$D/key.pem" -passin env:P12PW
+          node --experimental-strip-types --no-warnings src/pull.ts "$D/cert.pem" "$D/key.pem" "$DYN" "$RUNNER_TEMP/live.json"
+          rm -rf "$D"
+          if [ -f "$RUNNER_TEMP/live.json" ]; then echo "file=$RUNNER_TEMP/live.json" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Put it into KV
+        if: steps.pull.outputs.file != ''
+        run: |
+          set -euo pipefail
+          F="${{ steps.pull.outputs.file }}"
+          ID=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$CF_API/storage/kv/namespaces?per_page=100" | jq -r '.result[] | select(.title=="lkw-parking") | .id' | head -1)
+          [ -n "$ID" ] || { echo "::error::KV namespace lkw-parking not found"; exit 1; }
+          curl -fsS -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            -F "value=@$F;type=application/json" --form-string "metadata=$(cat "$F.meta")" \
+            "$CF_API/storage/kv/namespaces/$ID/values/live" | jq '.success'

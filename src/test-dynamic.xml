@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<d2:d2LogicalModel xmlns:d2="http://datex2.eu/schema/2/2_0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" modelBaseVersion="2">
+ <d2:payloadPublication lang="en" xsi:type="d2:GenericPublication">
+  <d2:publicationTime>2026-11-20T19:30:00+00:00</d2:publicationTime>
+  <d2:genericPublicationExtension><d2:parkingStatusPublication>
+   <d2:parkingRecordStatus xsi:type="d2:ParkingSiteStatus">
+    <d2:parkingRecordReference id="DE-XX-000001" targetClass="ParkingRecord" version="2026-11-01-1"/>
+    <d2:parkingStatusOriginTime>2026-11-20T19:20:00+00:00</d2:parkingStatusOriginTime>
+    <d2:parkingOccupancy><d2:parkingNumberOfVehicles>33</d2:parkingNumberOfVehicles><d2:parkingOccupancy>82.5</d2:parkingOccupancy></d2:parkingOccupancy>
+    <d2:parkingSiteStatus>almostFull</d2:parkingSiteStatus>
+    <d2:parkingSiteOpeningStatus>open</d2:parkingSiteOpeningStatus>
+   </d2:parkingRecordStatus>
+   <d2:parkingRecordStatus xsi:type="d2:ParkingSiteStatus">
+    <d2:parkingRecordReference id="DE-XX-000002" targetClass="ParkingRecord" version="2026-11-01-1"/>
+    <d2:parkingStatusOriginTime>2026-11-20T19:29:00+00:00</d2:parkingStatusOriginTime>
+    <d2:parkingOccupancy><d2:parkingNumberOfVehicles>48</d2:parkingNumberOfVehicles><d2:parkingOccupancy>400.0</d2:parkingOccupancy></d2:parkingOccupancy>
+    <d2:parkingSiteStatus>full</d2:parkingSiteStatus>
+    <d2:parkingSiteOpeningStatus>open</d2:parkingSiteOpeningStatus>
+   </d2:parkingRecordStatus>
+   <d2:parkingRecordStatus xsi:type="d2:ParkingSiteStatus">
+    <d2:parkingRecordReference id="DE-XX-000099" targetClass="ParkingRecord" version="1"/>
+    <d2:parkingStatusOriginTime>2026-11-20T19:00:00+00:00</d2:parkingStatusOriginTime>
+    <d2:parkingStatusDescription><d2:values><d2:value lang="en">No truck parking spaces available.</d2:value></d2:values></d2:parkingStatusDescription>
+    <d2:parkingOccupancy/>
+    <d2:parkingSiteStatus>unknown</d2:parkingSiteStatus>
+    <d2:parkingSiteOpeningStatus>other</d2:parkingSiteOpeningStatus>
+   </d2:parkingRecordStatus>
+  </d2:parkingStatusPublication></d2:genericPublicationExtension>
+ </d2:payloadPublication>
+</d2:d2LogicalModel>
