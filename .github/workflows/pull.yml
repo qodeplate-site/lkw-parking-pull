@@ -23,6 +23,8 @@ concurrency:
 jobs:
   pull:
     runs-on: ubuntu-latest
+    # a failed pull alone sends no email (it would every 10 min); the Worker's stale alert (alert.yml) does
+    continue-on-error: true
     timeout-minutes: 5
     env:
       CF_API: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

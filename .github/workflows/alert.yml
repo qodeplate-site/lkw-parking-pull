@@ -1,0 +1,51 @@
+# Alert for the live truck parking map on eutrucknews.com. Started by the Cloudflare Worker "lkw-parking"
+# (every 10 min it checks how old the live data in KV is). A "stale" run FAILS on purpose: GitHub emails the
+# account owner about failed runs (Settings → Notifications → Actions). "recovered" and "test-ok" runs succeed.
+# Repeats every 6 hours while the data stays stale.
+name: Live parking alert
+run-name: "Live parking data ${{ inputs.state == 'stale' && format('STALE ({0} min old)', inputs.minutes) || inputs.state }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      state:
+        description: 'stale, recovered, test (fails, to check the email) or test-ok'
+        required: true
+        default: test
+      minutes:
+        description: Age of the live data in minutes (-1 = none)
+        required: false
+        default: '-1'
+      fetched:
+        description: Time of the last successful pull
+        required: false
+        default: unknown
+
+permissions:
+  contents: read
+
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Report
+        env:
+          STATE: ${{ inputs.state }}
+          MIN: ${{ inputs.minutes }}
+          FETCHED: ${{ inputs.fetched }}
+        run: |
+          {
+            echo "## Live truck parking: $STATE"
+            echo
+            echo "Live data age: $MIN min (last pull: $FETCHED). The site hides the live layer after 45 min."
+            echo
+            echo "Check, in this order:"
+            echo "1. Runs of \"Live truck parking pull\" in this repo: red runs show the error (Mobilithek, certificate, Cloudflare token)."
+            echo "2. Cloudflare → Workers & Pages → lkw-parking → Observability: \"pull started\" every 10 min? \"GitHub dispatch HTTP 401\" = GitHub token lkw-parking-timer-3 expired."
+            echo "3. Certificate valid until 25 Nov 2028; GitHub token until ~27 Nov 2027."
+          } >> "$GITHUB_STEP_SUMMARY"
+          case "$STATE" in
+            stale|test) echo "::error::Live truck parking data is stale ($MIN min). See the run summary."; exit 1 ;;
+            *) echo "OK: $STATE" ;;
+          esac
